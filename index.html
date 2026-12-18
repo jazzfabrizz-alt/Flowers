@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¡Elige un pétalo! ❤️</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1642;
+      font-family: 'Press Start 2P', monospace;
+      cursor: pointer;
+    }
+
+    #lienzo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 26px 14px 18px;
+      text-align: center;
+    }
+
+    #frase {
+      font-size: clamp(0.85rem, 3.6vw, 1.45rem);
+      line-height: 1.5;
+      color: #ffe66d;
+      text-shadow: 2px 2px 0px #151b42, -1px -1px 0px #151b42;
+      max-width: 94%;
+    }
+
+    .inferior {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #opciones {
+      display: none;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .btn-pixel {
+      padding: 9px 16px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.65rem;
+      border: 2px solid #ffffff;
+      box-shadow: 2px 2px 0px #151b42;
+      cursor: pointer;
+    }
+
+    .btn-pixel:active {
+      transform: translate(2px, 2px);
+    }
+
+    #btnSi {
+      background: #ffc7dc;
+      color: #151b42;
+    }
+
+    #btnNo {
+      background: #a9bcff;
+      color: #151b42;
+    }
+
+    #ayuda {
+      font-size: clamp(0.5rem, 2vw, 0.72rem);
+      color: #eef3ff;
+      text-shadow: 2px 2px 0px #182554;
+    }
+
+    #reiniciar {
+      display: none;
+      pointer-events: auto;
+      background: #ffc7dc;
+      color: #151b42;
+    }
+  </style>
+</head>
+<body>
+
+  <audio id="musica" src="coming_up_roses.mp3" loop preload="auto"></audio>
+  <canvas id="lienzo"></canvas>
+
+  <div class="hud">
+    <div id="frase">¡Elige un pétalo!</div>
+
+    <div class="inferior">
+      <div id="opciones">
+        <button id="btnSi" class="btn-pixel" onclick="responderSi(event)">Sí</button>
+        <button id="btnNo" class="btn-pixel" onclick="responderNo(event)">No</button>
+      </div>
+      <button id="reiniciar" class="btn-pixel" onclick="reiniciar(event)">Jugar de nuevo</button>
+      <div id="ayuda">Clic / Espacio: elegir</div>
+    </div>
+  </div>
+
+  <script>
+    // 11 pétalos (número impar) para que siempre termine en "¿Me amas?"
+    const frases = [
+      "Me amas",
+      "No me amas",
+      "Me amas",
+      "No me amas",
+      "Me amas",
+      "No me amas",
+      "Me amas",
+      "No me amas",
+      "Me amas",
+      "No me amas",
+      "¿Me amas?"
+    ];
+
+    const coloresFrase = ["#ffd1e3", "#a9bcff"];
+
+    const canvas = document.getElementById("lienzo");
+    const ctx = canvas.getContext("2d");
+    const fraseEl = document.getElementById("frase");
+    const opcionesEl = document.getElementById("opciones");
+    const btnNo = document.getElementById("btnNo");
+    const reiniciarBtn = document.getElementById("reiniciar");
+    const ayudaEl = document.getElementById("ayuda");
+    const musica = document.getElementById("musica");
+
+    const W = 160;
+    const H = 240;
+    canvas.width = W;
+    canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+
+    const cx = 80;
+    const cy = 104;
+
+    const estrellas = Array.from({ length: 36 }, () => ({
+      x: Math.floor(Math.random() * W),
+      y: Math.floor(Math.random() * 124),
+      size: Math.random() > 0.78 ? 2 : 1,
+      velocidad: 0.002 + Math.random() * 0.004,
+      fase: Math.random() * Math.PI * 2
+    }));
+
+    const luciernagas = [
+      { baseX: 44, baseY: 94,  rangoX: 7, rangoY: 8, vel: 0.0026, fase: 0.2 },
+      { baseX: 38, baseY: 132, rangoX: 6, rangoY: 7, vel: 0.0032, fase: 1.7 },
+      { baseX: 50, baseY: 164, rangoX: 6, rangoY: 6, vel: 0.0022, fase: 3.1 },
+      { baseX: 116, baseY: 96,  rangoX: 7, rangoY: 8, vel: 0.0029, fase: 0.9 },
+      { baseX: 122, baseY: 134, rangoX: 6, rangoY: 7, vel: 0.0024, fase: 2.4 },
+      { baseX: 110, baseY: 166, rangoX: 6, rangoY: 6, vel: 0.0035, fase: 4.2 }
+    ];
+
+    const matitas = Array.from({ length: 24 }, (_, i) => ({
+      x: 6 + ((i * 19 + (i % 4) * 5) % (W - 12)),
+      y: 196 + ((i * 13) % 36),
+      alto: 4 + (i % 3)
+    }));
+
+    let petalos = [];
+    let indiceActual = 0;
+    let musicaActiva = false;
+    let preguntaActiva = false;
+
+    function iniciarMusica() {
+      if (musicaActiva) return;
+      musica.volume = 0.6;
+      musica.play().then(() => {
+        musicaActiva = true;
+      }).catch(() => {});
+    }
+
+    window.addEventListener("load", iniciarMusica);
+
+    function px(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function dibujarTrama(x, y, w, h, colorA, colorB, paso = 2) {
+      px(x, y, w, h, colorA);
+      ctx.fillStyle = colorB;
+      for (let py = y; py < y + h; py += 2) {
+        const inicio = ((py / 2) % 2) * paso;
+        for (let pxPos = x + inicio; pxPos < x + w; pxPos += paso * 2) {
+          ctx.fillRect(pxPos, py, 1, 1);
+        }
+      }
+    }
+
+    function crearPetalos() {
+      petalos = [];
+      indiceActual = 0;
+      preguntaActiva = false;
+      const total = frases.length;
+
+      for (let i = 0; i < total; i++) {
+        const angulo = (Math.PI * 2 / total) * i - Math.PI / 2;
+        const franjaX = 16 + (i / (total - 1)) * 128;
+        const targetX = franjaX + (Math.random() * 10 - 5);
+        const sueloY = 198 + ((i * 13) % 24);
+
+        petalos.push({
+          cayendo: false,
+          enSuelo: false,
+          x: cx + Math.cos(angulo) * 6,
+          y: cy + Math.sin(angulo) * 6,
+          targetX: targetX,
+          sueloY: sueloY,
+          vy: 0,
+          rot: angulo,
+          vRot: 0,
+          tiempo: 0
+        });
+      }
+    }
+
+    crearPetalos();
+
+    function dibujarCielo() {
+      dibujarTrama(0, 0, W, 56, "#0b1338", "#132059", 3);
+      dibujarTrama(0, 56, W, 56, "#15256b", "#283c8c", 2);
+      dibujarTrama(0, 112, W, 54, "#2d4294", "#4f5fb0", 2);
+      dibujarTrama(0, 166, W, 32, "#5260b0", "#6c75bf", 2);
+
+      const ahora = performance.now();
+      for (const s of estrellas) {
+        const onda = 0.5 + 0.5 * Math.sin(ahora * s.velocidad + s.fase);
+        const brillo = onda < 0.2 ? 0.12 : onda;
+        ctx.globalAlpha = brillo;
+        px(s.x, s.y, s.size, s.size, "#eef3ff");
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function dibujarPaisaje() {
+      for (let x = 0; x < W; x += 2) {
+        const colina = Math.round(14 + Math.sin(x * 0.042 + 0.5) * 7 + Math.cos(x * 0.085) * 4);
+        px(x, 192 - colina, 2, colina + 10, "#23468f");
+      }
+
+      dibujarTrama(0, 192, W, 24, "#3b8c2b", "#2a7020", 2);
+      px(0, 216, W, 24, "#225c1a");
+
+      for (const m of matitas) {
+        for (let step = 0; step < m.alto; step++) {
+          const color = step < 2 ? "#94eb73" : "#5ac242";
+          px(m.x - Math.floor(step * 0.5), m.y - step, 1, 1, color);
+          px(m.x + Math.floor(step * 0.5), m.y - step, 1, 1, color);
+        }
+        px(m.x, m.y, 1, 1, "#5ac242");
+      }
+    }
+
+    function dibujarTallo() {
+      px(cx - 2, cy, 4, 222 - cy, "#1d5922");
+      px(cx - 1, cy, 2, 222 - cy, "#64c748");
+
+      px(cx - 19, 152, 17, 6, "#256326");
+      px(cx - 17, 153, 15, 4, "#85de66");
+
+      px(cx + 2, 168, 17, 6, "#256326");
+      px(cx + 3, 169, 15, 4, "#7bd15e");
+    }
+
+    function dibujarLuciernagas() {
+      const ahora = performance.now();
+      for (const f of luciernagas) {
+        const t = ahora * f.vel + f.fase;
+        const ciclo = Math.sin(t);
+        if (ciclo <= 0.15) continue;
+
+        const intensidad = Math.min(1, (ciclo - 0.15) / 0.85);
+        const x = Math.round(f.baseX + Math.cos(t * 0.8) * f.rangoX);
+        const y = Math.round(f.baseY + Math.sin(t * 1.1) * f.rangoY);
+
+        if (intensidad > 0.55) {
+          ctx.globalAlpha = intensidad * 0.35;
+          px(x - 1, y, 1, 1, "#d9ff7a");
+          px(x + 1, y, 1, 1, "#d9ff7a");
+          px(x, y - 1, 1, 1, "#d9ff7a");
+          px(x, y + 1, 1, 1, "#d9ff7a");
+        }
+
+        ctx.globalAlpha = intensidad;
+        px(x, y, 1, 1, intensidad > 0.75 ? "#fff799" : "#c8f564");
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function dibujarPetalo(p) {
+      ctx.save();
+      ctx.translate(Math.round(p.x), Math.round(p.y));
+      ctx.rotate(p.rot);
+
+      px(0, -5, 18, 10, "#cf829e");
+      px(1, -4, 17, 8, "#ffc7dc");
+      px(3, -3, 13, 4, "#ffe6f0");
+      px(18, -3, 2, 6, "#cf829e");
+      px(18, -2, 1, 4, "#ffc7dc");
+
+      ctx.restore();
+    }
+
+    function dibujarCentro() {
+      px(cx - 7, cy - 7, 14, 14, "#b57612");
+      px(cx - 5, cy - 8, 10, 16, "#b57612");
+      px(cx - 8, cy - 5, 16, 10, "#b57612");
+
+      px(cx - 6, cy - 6, 12, 12, "#f7c92b");
+      px(cx - 4, cy - 7, 8, 14, "#f7c92b");
+      px(cx - 7, cy - 4, 14, 8, "#f7c92b");
+
+      px(cx - 4, cy - 4, 5, 5, "#fff078");
+    }
+
+    function actualizar() {
+      for (const p of petalos) {
+        if (p.cayendo && !p.enSuelo) {
+          p.tiempo += 0.016;
+          p.vy = Math.min(1.15, p.vy + 0.02);
+
+          const dx = p.targetX - p.x;
+          p.x += dx * 0.028 + Math.sin(p.tiempo * 3.2) * 0.35;
+          p.y += p.vy;
+          p.rot += p.vRot;
+
+          if (p.y >= p.sueloY) {
+            p.y = p.sueloY;
+            p.enSuelo = true;
+            p.cayendo = false;
+            p.vy = 0;
+            p.vRot = 0;
+          }
+        }
+      }
+    }
+
+    function render() {
+      actualizar();
+      ctx.clearRect(0, 0, W, H);
+      dibujarCielo();
+      dibujarPaisaje();
+      dibujarTallo();
+
+      for (const p of petalos) {
+        if (p.enSuelo) dibujarPetalo(p);
+      }
+
+      for (const p of petalos) {
+        if (!p.cayendo && !p.enSuelo) dibujarPetalo(p);
+      }
+
+      dibujarCentro();
+
+      for (const p of petalos) {
+        if (p.cayendo) dibujarPetalo(p);
+      }
+
+      dibujarLuciernagas();
+
+      requestAnimationFrame(render);
+    }
+
+    render();
+
+    function avanzarPetalo() {
+      iniciarMusica();
+      if (preguntaActiva) return;
+
+      if (indiceActual < petalos.length) {
+        const p = petalos[indiceActual];
+        p.cayendo = true;
+        p.vy = 0.22;
+        p.vRot = (Math.random() > 0.5 ? 1 : -1) * 0.022;
+
+        fraseEl.innerText = frases[indiceActual];
+        fraseEl.style.color = coloresFrase[indiceActual % coloresFrase.length];
+        indiceActual++;
+
+        if (indiceActual === petalos.length) {
+          preguntaActiva = true;
+          ayudaEl.style.display = "none";
+          setTimeout(() => {
+            opcionesEl.style.display = "flex";
+          }, 900);
+        }
+      }
+    }
+
+    function responderSi(event) {
+      event.stopPropagation();
+      document.getElementById("opciones").style.display = "none";
+      fraseEl.innerText = "❤️";
+      fraseEl.style.color = "#ffc7dc";
+      reiniciarBtn.style.display = "inline-block";
+    }
+
+    function responderNo(event) {
+      event.stopPropagation();
+      document.getElementById("opciones").style.display = "none";
+      fraseEl.innerText = "💔";
+      fraseEl.style.color = "#a9bcff";
+      reiniciarBtn.style.display = "inline-block";
+    }
+
+    document.body.addEventListener("click", avanzarPetalo);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        avanzarPetalo();
+      }
+    });
+
+    function reiniciar(event) {
+      event.stopPropagation();
+      reiniciarBtn.style.display = "none";
+      opcionesEl.style.display = "none";
+      btnNo.innerText = "No";
+      btnNo.onclick = responderNo;
+      ayudaEl.style.display = "block";
+      fraseEl.innerText = "¡Elige un pétalo!";
+      fraseEl.style.color = "#ffe66d";
+      crearPetalos();
+    }
+  </script>
+</body>
+</html>
