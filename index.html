@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>¡Elige un pétalo! ❤️</title>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
@@ -90,6 +90,13 @@
       color: #151b42;
     }
 
+    #btnCarta {
+      display: none;
+      pointer-events: auto;
+      background: #ffc7dc;
+      color: #151b42;
+    }
+
     #ayuda {
       font-size: clamp(0.5rem, 2vw, 0.72rem);
       color: #eef3ff;
@@ -101,6 +108,179 @@
       pointer-events: auto;
       background: #ffc7dc;
       color: #151b42;
+    }
+
+    /* Modal de la carta inspirada en la imagen de referencia */
+    #modalCarta {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(10, 14, 42, 0.76);
+      backdrop-filter: blur(4px);
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      cursor: default;
+    }
+
+    #modalCarta.activa {
+      display: flex;
+    }
+
+    .sobre-wrap {
+      position: relative;
+      width: min(460px, 95vw);
+      padding-top: 52px;
+      animation: aparecerCarta 0.35s ease-out;
+    }
+
+    @keyframes aparecerCarta {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .sobre-solapa {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: min(230px, 47.5vw) solid transparent;
+      border-right: min(230px, 47.5vw) solid transparent;
+      border-bottom: 68px solid #f25c9b;
+      z-index: 1;
+      filter: drop-shadow(0 -2px 4px rgba(0, 0, 0, 0.15));
+    }
+
+    .carta-hoja {
+      position: relative;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255, 199, 220, 0.55), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(255, 225, 236, 0.7), transparent 40%),
+        #fff9fb;
+      border: 3px solid #f48fb1;
+      border-radius: 14px;
+      padding: 24px 22px 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      font-family: 'Quicksand', sans-serif;
+      color: #8b2d5c;
+      text-align: center;
+    }
+
+    .flores-esquina {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 1.35rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .hongo-esquina {
+      position: absolute;
+      right: 12px;
+      bottom: 62px;
+      font-size: 1.2rem;
+      pointer-events: none;
+    }
+
+    .carta-titulo {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #c93b76;
+    }
+
+    .carta-texto {
+      margin: 0 auto 18px;
+      max-width: 39ch;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.55;
+      color: #9e3d6b;
+    }
+
+    .carta-meta {
+      font-size: 0.78rem;
+      color: #b85b86;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px dashed #f3b6cc;
+      padding-top: 10px;
+    }
+
+    .carta-acciones {
+      position: relative;
+      min-height: 54px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-carta {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 2px solid #c93b76;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    #cartaBtnSi {
+      background: #ff6aa8;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #b8326a;
+    }
+
+    #cartaBtnSi:hover {
+      transform: scale(1.04);
+    }
+
+    #cartaBtnNo {
+      background: #ffe3ee;
+      color: #8b2d5c;
+      box-shadow: 0 4px 0 #d68aa9;
+      z-index: 5;
+    }
+
+    .sobre-frente {
+      margin-top: -12px;
+      height: 54px;
+      background: linear-gradient(180deg, #ff85b8 0%, #f5b7d0 100%);
+      border: 2px solid #f25c9b;
+      border-radius: 0 0 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #7d1d4c;
+      position: relative;
+      z-index: 3;
+    }
+
+    #respuestaFinalCarta {
+      display: none;
+      padding: 10px 0 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #c93b76;
     }
   </style>
 </head>
@@ -117,8 +297,46 @@
         <button id="btnSi" class="btn-pixel" onclick="responderSi(event)">Sí</button>
         <button id="btnNo" class="btn-pixel" onclick="responderNo(event)">No</button>
       </div>
+      <button id="btnCarta" class="btn-pixel" onclick="abrirCarta(event)">Abrir carta 💌</button>
       <button id="reiniciar" class="btn-pixel" onclick="reiniciar(event)">Jugar de nuevo</button>
       <div id="ayuda">Clic / Espacio: elegir</div>
+    </div>
+  </div>
+
+  <div id="modalCarta" onclick="cerrarFondoCarta(event)">
+    <div class="sobre-wrap" onclick="event.stopPropagation()">
+      <div class="sobre-solapa"></div>
+
+      <div class="carta-hoja">
+        <div class="flores-esquina">🌸🌷</div>
+        <div class="hongo-esquina">🍄</div>
+
+        <h2 class="carta-titulo">Para Jhoana:</h2>
+        <p class="carta-texto" id="textoCarta">
+          Dame una oportunidad para estar contigo no quiero perderte, me esforzare para que no te arrepientas por haberme eleguido.
+        </p>
+
+        <div class="carta-meta">
+          <span>Para: Jhoana</span>
+          <span>De: Jazzfabrizz</span>
+        </div>
+
+        <div class="carta-acciones" id="accionesCarta">
+          <button id="cartaBtnSi" class="btn-carta" onclick="aceptarCarta()">Sí 💖</button>
+          <button id="cartaBtnNo" class="btn-carta" type="button">No</button>
+        </div>
+
+        <div id="respuestaFinalCarta">
+          ¡Gracias por darme esta oportunidad! ❤️✨
+          <br><br>
+          <button class="btn-carta" style="background:#fff0f6;" onclick="cerrarCarta()">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="sobre-frente">
+        <span>💌 De Jazzfabrizz para Jhoana</span>
+        <span style="cursor:pointer; text-decoration:underline;" onclick="cerrarCarta()">Cerrar</span>
+      </div>
     </div>
   </div>
 
@@ -144,10 +362,15 @@
     const ctx = canvas.getContext("2d");
     const fraseEl = document.getElementById("frase");
     const opcionesEl = document.getElementById("opciones");
-    const btnNo = document.getElementById("btnNo");
+    const btnCarta = document.getElementById("btnCarta");
     const reiniciarBtn = document.getElementById("reiniciar");
     const ayudaEl = document.getElementById("ayuda");
     const musica = document.getElementById("musica");
+
+    const modalCarta = document.getElementById("modalCarta");
+    const accionesCarta = document.getElementById("accionesCarta");
+    const cartaBtnNo = document.getElementById("cartaBtnNo");
+    const respuestaFinalCarta = document.getElementById("respuestaFinalCarta");
 
     const W = 160;
     const H = 240;
@@ -412,37 +635,92 @@
       }
     }
 
+    function mostrarBotonCarta() {
+      reiniciarBtn.style.display = "none";
+      btnCarta.style.display = "inline-block";
+    }
+
     function responderSi(event) {
       event.stopPropagation();
-      document.getElementById("opciones").style.display = "none";
+      opcionesEl.style.display = "none";
       fraseEl.innerText = "❤️";
       fraseEl.style.color = "#ffc7dc";
-      reiniciarBtn.style.display = "inline-block";
+      mostrarBotonCarta();
     }
 
     function responderNo(event) {
       event.stopPropagation();
-      document.getElementById("opciones").style.display = "none";
+      opcionesEl.style.display = "none";
       fraseEl.innerText = "💔";
       fraseEl.style.color = "#a9bcff";
-      reiniciarBtn.style.display = "inline-block";
+      mostrarBotonCarta();
+    }
+
+    function moverBotonNo(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const area = accionesCarta.getBoundingClientRect();
+      const btn = cartaBtnNo.getBoundingClientRect();
+
+      const maxX = Math.max(0, area.width - btn.width);
+      const maxY = 44;
+
+      const randomX = Math.random() * maxX - maxX / 2;
+      const randomY = (Math.random() * maxY) - maxY / 2;
+
+      cartaBtnNo.style.position = "relative";
+      cartaBtnNo.style.transform = `translate(${randomX}px, ${randomY}px)`;
+    }
+
+    cartaBtnNo.addEventListener("pointerenter", moverBotonNo);
+    cartaBtnNo.addEventListener("pointerdown", moverBotonNo);
+    cartaBtnNo.addEventListener("click", moverBotonNo);
+
+    function abrirCarta(event) {
+      if (event) event.stopPropagation();
+      iniciarMusica();
+      accionesCarta.style.display = "flex";
+      respuestaFinalCarta.style.display = "none";
+      cartaBtnNo.style.transform = "translate(0px, 0px)";
+      modalCarta.classList.add("activa");
+    }
+
+    function cerrarCarta() {
+      modalCarta.classList.remove("activa");
+    }
+
+    function cerrarFondoCarta(event) {
+      if (event.target === modalCarta) {
+        cerrarCarta();
+      }
+    }
+
+    function aceptarCarta() {
+      accionesCarta.style.display = "none";
+      respuestaFinalCarta.style.display = "block";
+      fraseEl.innerText = "¡SÍ! ❤️";
+      fraseEl.style.color = "#ffc7dc";
     }
 
     document.body.addEventListener("click", avanzarPetalo);
 
     document.addEventListener("keydown", (e) => {
-      if (e.code === "Space") {
+      if (e.code === "Space" && !modalCarta.classList.contains("activa")) {
         e.preventDefault();
         avanzarPetalo();
+      } else if (e.code === "Escape") {
+        cerrarCarta();
       }
     });
 
     function reiniciar(event) {
       event.stopPropagation();
+      cerrarCarta();
       reiniciarBtn.style.display = "none";
+      btnCarta.style.display = "none";
       opcionesEl.style.display = "none";
-      btnNo.innerText = "No";
-      btnNo.onclick = responderNo;
       ayudaEl.style.display = "block";
       fraseEl.innerText = "¡Elige un pétalo!";
       fraseEl.style.color = "#ffe66d";
